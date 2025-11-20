@@ -1,30 +1,31 @@
-// Importa el SDK de Vercel Blob
-// Usamos 'require' en lugar de 'import' para JavaScript simple
+// api/upload.js
 const { put } = require('@vercel/blob');
 
-// Esta es la función que se ejecuta en Vercel
 module.exports = async (request, response) => {
   try {
-    // 1. Obtiene el nombre del archivo del JSON que envía tu app KMP
-    const { fileName } = request.body;
+    // 1. Recibimos el nombre Y el contenido en Base64
+    const { fileName, fileBase64 } = request.body;
 
-    if (!fileName) {
-      return response.status(400).json({ error: 'No se proporcionó "fileName".' });
+    if (!fileName || !fileBase64) {
+      return response.status(400).json({ error: 'Faltan datos: se requiere "fileName" y "fileBase64".' });
     }
 
-    // 2. Opciones de subida
+    // 2. Convertimos el Base64 a Buffer
+    const buffer = Buffer.from(fileBase64, 'base64');
+
+    // 3. Subimos el archivo directamente a Vercel Blob
     const options = {
-      access: 'public', // 'public' para que la imagen se pueda ver
+      access: 'public',
+      contentType: 'image/png' // Opcional: ayuda a que se vea bien en navegador
     };
 
-    // 3. Pide a Vercel Blob que genere la URL de subida
-    // El 'request.body' para 'put' debe ser "" (vacío)
-    const blob = await put(`files/${fileName}`, '', options);
+    const blob = await put(`files/${fileName}`, buffer, options);
 
-    // 4. Devuelve la respuesta a tu app KMP
+    // 4. Devolvemos la metadata del archivo subido (url, pathname, etc.)
     return response.status(200).json(blob);
 
   } catch (error) {
+    console.error(error);
     return response.status(500).json({ error: error.message });
   }
 };
